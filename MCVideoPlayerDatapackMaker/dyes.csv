@@ -1,0 +1,17 @@
+染料      , 颜色名称  , 纹理漫反射颜色, 烟火之星颜色, 文字颜色
+白色染料  , white     , #F9FFFE   , #F0F0F0  , #FFFFFF
+橙色染料  , orange    , #F9801D   , #EB8844  , #FF681F
+品红色染料, magenta   , #C74EBD   , #C354CD  , #FF00FF
+淡蓝色染料, light_blue, #3AB3DA   , #6689D3  , #9AC0CD
+黄色染料  , yellow    , #FED83D   , #DECF2A  , #FFFF00
+黄绿色染料, lime      , #80C71F   , #41CD34  , #BFFF00
+粉红色染料, pink      , #F38BAA   , #D88198  , #FF69B4
+灰色染料  , gray      , #474F52   , #434343  , #808080
+淡灰色染料, light_gray, #9D9D97   , #ABABAB  , #D3D3D3
+青色染料  , cyan      , #169C9C   , #287697  , #00FFFF
+紫色染料  , purple    , #8932B8   , #7B2FBE  , #A020F0
+蓝色染料  , blue      , #3C44AA   , #253192  , #0000FF
+棕色染料  , brown     , #835432   , #51301A  , #8B4513
+绿色染料  , green     , #5E7C16   , #3B511A  , #00FF00
+红色染料  , red       , #B02E26   , #B3312C  , #FF0000
+黑色染料  , black     , #1D1D21   , #1E1B1B  , #000000
