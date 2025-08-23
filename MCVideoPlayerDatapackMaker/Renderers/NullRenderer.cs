@@ -7,5 +7,5 @@ public sealed class NullRenderer : IRenderer
     public static readonly NullRenderer Instance = new();
     public void Initialize(string name, Facing facing, StreamWriter sw) { }
     public void Remove(StreamWriter sw) { }
-    public IEnumerable<(string, Either<Stream, StreamWriter>)> WriteFrames(string parentPath, OutputProvider outputProvider) => [];
+    public IEnumerable<(string, Either<Stream, StreamWriter>)> WriteFrames(string @namespace, string id, OutputProvider outputProvider) => [];
 }

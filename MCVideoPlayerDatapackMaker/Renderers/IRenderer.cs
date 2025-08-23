@@ -6,5 +6,5 @@ public interface IRenderer
 {
     void Initialize(string name, Facing facing, StreamWriter sw);
     void Remove(StreamWriter sw);
-    IEnumerable<(string, Either<Stream, StreamWriter>)> WriteFrames(string parentPath, OutputProvider outputProvider);
+    IEnumerable<(string, Either<Stream, StreamWriter>)> WriteFrames(string @namesapce, string id, OutputProvider outputProvider);
 }

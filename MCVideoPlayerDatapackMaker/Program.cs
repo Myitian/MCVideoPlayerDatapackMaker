@@ -17,6 +17,9 @@ sealed class Program
     const string ArgWidth = "--width";
     const string ArgHeight = "--height";
     const string ArgFrameRate = "--frame-rate";
+    const string ArgMaterial = "--material";
+    const string ArgScaleOptions = "--scale-options";
+    const string ArgPaletteOptions = "--palette-options";
 
     static bool IsValidIdentifier(ReadOnlySpan<char> identifier)
     {
@@ -45,7 +48,10 @@ sealed class Program
             new(ArgRenderer, 1, "-render", "-re") { Info = "string: Renderer name, default=null, accepted={\"shelf\" or \"grayshelf\"}" },
             new(ArgWidth, 1, "-w") { Info = "int32: Render width (blocks)" },
             new(ArgHeight, 1, "-h") { Info = "int32: Render height (blocks)" },
-            new(ArgFrameRate, 1, "-fr", "-r") { Info = "string: Render frame rate, default \"20\"" }
+            new(ArgFrameRate, 1, "-fr", "-r") { Info = "string: Render frame rate, default \"20\"" },
+            new(ArgMaterial, 1, "-mat", "-m") { Info = "string: Material name" },
+            new(ArgScaleOptions, 1) { Info = "string: Lavfi filter `scale` options, accepted={\"\" or starts with ':'}" },
+            new(ArgPaletteOptions, 1) { Info = "string: Lavfi filter `paletteuse` options, accepted={\"\" or starts with '='}" }
         );
         if (argx.Results.ContainsKey(ArgHelp))
         {
@@ -58,7 +64,7 @@ sealed class Program
             argx.WriteString(Console.Error);
             return 1;
         }
-        if (!argx.TryGetString(ArgIdentifier, out string? id) || !IsValidIdentifier(id))
+        if (!argx.TryGetString(ArgIdentifier, out string? id) || id is null || !IsValidIdentifier(id))
         {
             Console.Error.WriteLine("valid identifier is required");
             argx.WriteString(Console.Error);
@@ -80,53 +86,18 @@ sealed class Program
         if (!argx.TryGetString(ArgFrameRate, out string? frameRate) || string.IsNullOrEmpty(frameRate))
             frameRate = "20";
         IRenderer? renderer = NullRenderer.Instance;
-        if (argx.TryGetString(ArgRenderer, out string? rendererName))
+        do
         {
-            if (StringComparer.OrdinalIgnoreCase.Equals(rendererName, "shelf"))
+            if (!argx.TryGetString(ArgRenderer, out string? rendererName))
+                break;
+            if (TryLoadShelfRenderer(argx, frameRate, ref renderer, rendererName) is int code)
             {
-                if (!argx.TryGetString(ArgInput, out string? input) || input is null or "" or "-")
-                {
-                    Console.Error.WriteLine("valid input is required when using ShelfRenderer");
-                    argx.WriteString(Console.Error);
-                    return 1;
-                }
-                if (!argx.TryGet(ArgWidth, out int width) || width < 0)
-                {
-                    Console.Error.WriteLine("valid width is required when using ShelfRenderer");
-                    argx.WriteString(Console.Error);
-                    return 1;
-                }
-                if (!argx.TryGet(ArgHeight, out int height) || height < 0)
-                {
-                    Console.Error.WriteLine("valid height is required when using ShelfRenderer");
-                    argx.WriteString(Console.Error);
-                    return 1;
-                }
-                renderer = new ShelfRenderer<ShelfRenderer.Colorful>(input, width, height, frameRate);
+                if (code is 0)
+                    break;
+                return code;
             }
-            else if (StringComparer.OrdinalIgnoreCase.Equals(rendererName, "grayshelf"))
-            {
-                if (!argx.TryGetString(ArgInput, out string? input) || input is null or "" or "-")
-                {
-                    Console.Error.WriteLine("valid input is required when using ShelfRenderer");
-                    argx.WriteString(Console.Error);
-                    return 1;
-                }
-                if (!argx.TryGet(ArgWidth, out int width) || width < 0)
-                {
-                    Console.Error.WriteLine("valid width is required when using ShelfRenderer");
-                    argx.WriteString(Console.Error);
-                    return 1;
-                }
-                if (!argx.TryGet(ArgHeight, out int height) || height < 0)
-                {
-                    Console.Error.WriteLine("valid height is required when using ShelfRenderer");
-                    argx.WriteString(Console.Error);
-                    return 1;
-                }
-                renderer = new ShelfRenderer<ShelfRenderer.GrayScale>(input, width, height, frameRate);
-            }
-        }
+            // TODO: Other renderers
+        } while (false);
 
         FileInfo outputFile = new(output);
         outputFile.Directory?.Create();
@@ -137,15 +108,18 @@ sealed class Program
 
             int realFrameCount = 0;
             foreach ((string path, Either<Stream, StreamWriter> either) in renderer.WriteFrames(
-                $"data/video_player/function/{id}/frames/",
+                "video_player",
+                id,
                 outputProvider))
             {
                 Console.Out.WriteLine(path);
                 realFrameCount++;
+                if (overrideFrameCount.HasValue && overrideFrameCount.Value <= realFrameCount)
+                    break;
             }
             foreach ((string path, Either<Stream, StreamWriter> either) in Template.Generate(
                 "video_player",
-                id!,
+                id,
                 overrideFrameCount ?? realFrameCount,
                 outputProvider,
                 renderer.Initialize,
@@ -157,5 +131,47 @@ sealed class Program
         }
         Console.Out.WriteLine("* Done!");
         return 0;
+    }
+
+    private static int? TryLoadShelfRenderer(ArgParser argx, string frameRate, ref IRenderer renderer, string? rendererName)
+    {
+        bool? shelfMode = null;
+        if (StringComparer.OrdinalIgnoreCase.Equals(rendererName, "shelf"))
+            shelfMode = true;
+        else if (StringComparer.OrdinalIgnoreCase.Equals(rendererName, "grayshelf"))
+            shelfMode = false;
+        if (shelfMode.HasValue)
+        {
+            if (!argx.TryGetString(ArgInput, out string? input) || input is null or "" or "-")
+            {
+                Console.Error.WriteLine("valid input is required when using ShelfRenderer");
+                argx.WriteString(Console.Error);
+                return 1;
+            }
+            if (!argx.TryGet(ArgWidth, out int width) || width < 0)
+            {
+                Console.Error.WriteLine("valid width is required when using ShelfRenderer");
+                argx.WriteString(Console.Error);
+                return 1;
+            }
+            if (!argx.TryGet(ArgHeight, out int height) || height < 0)
+            {
+                Console.Error.WriteLine("valid height is required when using ShelfRenderer");
+                argx.WriteString(Console.Error);
+                return 1;
+            }
+            if (!argx.TryGetString(ArgMaterial, out string? material) || material is null or "")
+                material = "minecraft:pale_oak_shelf";
+            if (!argx.TryGetString(ArgScaleOptions, out string? scaleOptions) || scaleOptions is null or "")
+                scaleOptions = ":flags=lanczos";
+            if (!argx.TryGetString(ArgPaletteOptions, out string? paletteOptions) || paletteOptions is null)
+                paletteOptions = "";
+            if (shelfMode.Value)
+                renderer = new ShelfRenderer<ShelfRenderer.Colorful>(input, width, height, frameRate, material, scaleOptions, paletteOptions);
+            else
+                renderer = new ShelfRenderer<ShelfRenderer.GrayScale>(input, width, height, frameRate, material, scaleOptions, paletteOptions);
+            return 0;
+        }
+        return null;
     }
 }

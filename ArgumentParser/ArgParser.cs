@@ -59,7 +59,9 @@ public sealed class ArgParser
     {
         if (TryGetString(name, out string? s))
         {
-            if (long.TryParse(s, out long i))
+            if (string.IsNullOrEmpty(s))
+                value = false;
+            else if (long.TryParse(s, out long i))
                 value = i != 0;
             else if ("yes".StartsWith(s, StringComparison.OrdinalIgnoreCase) || "true".StartsWith(s, StringComparison.OrdinalIgnoreCase))
                 value = true;
@@ -77,7 +79,7 @@ public sealed class ArgParser
     }
     public void WriteString(TextWriter writer)
     {
-        int nLen = "Name".Length, cLen = "Parameter Count".Length, aLen = "Alias".Length, iLen = "Info".Length;
+        int nLen = "Name".Length, cLen = "ParamCount".Length, aLen = "Alias".Length, iLen = "Info".Length;
         foreach (ArgDefinition def in defs)
         {
             int nnLen = def.Name.Length;
@@ -96,7 +98,7 @@ public sealed class ArgParser
         writer.WriteLine("Arguments:");
         writer.WritePadLeft("Name", nLen);
         writer.Write(" | ");
-        writer.WritePadLeft("Parameter Count", cLen);
+        writer.WritePadLeft("ParamCount", cLen);
         writer.Write(" | ");
         writer.WritePadLeft("Alias", aLen);
         writer.Write(" | ");

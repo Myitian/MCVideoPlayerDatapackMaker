@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace MCVideoPlayerDatapackMaker.Renderers;
+namespace MCVideoPlayerDatapackMaker;
 
 [InlineArray(11)]
 public struct ByteArray11

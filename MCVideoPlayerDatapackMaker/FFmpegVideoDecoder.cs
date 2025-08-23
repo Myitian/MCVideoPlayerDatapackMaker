@@ -25,8 +25,9 @@ public class FFmpegVideoDecoder : IDisposable
         ReadOnlySpan<string> inputOptions = default,
         ReadOnlySpan<string> outputOptions = default)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(frameSize);
         FrameSize = frameSize;
-        if (frameSize <= 1048576 * 5)
+        if (frameSize <= 1048576 * 4)
         {
             fromPool = true;
             buffer = ArrayPool<byte>.Shared.Rent(frameSize);
@@ -83,15 +84,15 @@ public class FFmpegVideoDecoder : IDisposable
     }
     public void Kill()
     {
-        input?.Dispose();
-        ffmpeg?.Kill();
+        input.Dispose();
+        ffmpeg.Kill();
         IsRunning = false;
     }
     public void Dispose()
     {
-        input?.Dispose();
-        output?.Dispose();
-        ffmpeg?.WaitForExit();
+        input.Dispose();
+        output.Dispose();
+        ffmpeg.WaitForExit();
         IsRunning = false;
         if (fromPool)
             ArrayPool<byte>.Shared.Return(buffer);

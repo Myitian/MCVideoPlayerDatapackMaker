@@ -52,8 +52,9 @@ public sealed class ShelfRenderer<T> : IRenderer where T : ShelfRenderer.IColorC
             execute at @s run fill ^ ^ ^ ^{Width - 1} ^{Height - 1} ^ air
             """);
     }
-    public IEnumerable<(string, Either<Stream, StreamWriter>)> WriteFrames(string parentPath, OutputProvider outputProvider)
+    public IEnumerable<(string, Either<Stream, StreamWriter>)> WriteFrames(string @namespace, string id, OutputProvider outputProvider)
     {
+        string frameFunctions = $"data/{@namespace}/function/{id}/frames/";
         int pixelSize = Width * 3 * Height;
         using FFmpegVideoDecoder decoder = new(pixelSize + 1024, Source,
             inputOptions: ["-hide_banner", "-v", "level+info", "-an", "-sn"],
@@ -61,45 +62,50 @@ public sealed class ShelfRenderer<T> : IRenderer where T : ShelfRenderer.IColorC
         decoder.Write(T.ColorPaletteRGB24);
         decoder.CloseInput();
         string path;
-        ByteArray11 yStringBuffer = new();
-        ByteArray11 xStringBuffer = new();
         for (int i = 1; ; i++)
         {
             Span<byte> buffer = decoder.DecodeFrame().Span;
             if (buffer.Length != decoder.FrameSize)
                 break;
-            using Stream stream = outputProvider(path = $"{parentPath}{i.ToString().PadLeft(10, '0')}.mcfunction");
+            using Stream stream = outputProvider(path = $"{frameFunctions}{i.ToString().PadLeft(10, '0')}.mcfunction");
             Span<uint> colors = MemoryMarshal.Cast<byte, uint>(buffer[pixelSize..]);
             if (!BitConverter.IsLittleEndian)
             {
                 for (int c = 0; c < 256; c++)
                     colors[c] = BinaryPrimitives.ReverseEndianness(colors[c]);
             }
-            int w = Width, h = Height, w3 = w * 3, h1 = h - 1;
-            for (int y = 0; y < h; y++)
-            {
-                ReadOnlySpan<byte> yBuffer = ((ReadOnlySpan<byte>)yStringBuffer)[..yStringBuffer.WriteInt32String(h1 - y)];
-                ReadOnlySpan<byte> line = buffer[(y * w3)..];
-                for (int rx = 0, x = 0; rx < w; rx++)
-                {
-                    ReadOnlySpan<byte> xBuffer = ((ReadOnlySpan<byte>)xStringBuffer)[..xStringBuffer.WriteInt32String(rx)];
-                    ReadOnlySpan<byte> name0 = T.GetColorName(colors[line[x++]]);
-                    ReadOnlySpan<byte> name1 = T.GetColorName(colors[line[x++]]);
-                    ReadOnlySpan<byte> name2 = T.GetColorName(colors[line[x++]]);
-                    stream.Write("data modify block ^"u8);
-                    stream.Write(xBuffer);
-                    stream.Write(" ^"u8);
-                    stream.Write(yBuffer);
-                    stream.Write(" ^ Items set value [{id:\"minecraft:"u8);
-                    stream.Write(name0);
-                    stream.Write("_banner\"},{Slot:1,id:\"minecraft:"u8);
-                    stream.Write(name1);
-                    stream.Write("_banner\"},{Slot:2,id:\"minecraft:"u8);
-                    stream.Write(name2);
-                    stream.Write("_banner\"}]\r\n"u8);
-                }
-            }
+            WriteFrameToMCFunction(stream, buffer, colors);
             yield return (path, new(stream));
+        }
+    }
+
+    public void WriteFrameToMCFunction(Stream stream, ReadOnlySpan<byte> pixels, ReadOnlySpan<uint> colors)
+    {
+        ByteArray11 yStringBuffer = new();
+        ByteArray11 xStringBuffer = new();
+        int w = Width, h = Height, w3 = w * 3, h1 = h - 1;
+        for (int y = 0; y < h; y++)
+        {
+            ReadOnlySpan<byte> yBuffer = ((ReadOnlySpan<byte>)yStringBuffer)[..yStringBuffer.WriteInt32String(h1 - y)];
+            ReadOnlySpan<byte> line = pixels[(y * w3)..];
+            for (int rx = 0, x = 0; rx < w; rx++)
+            {
+                ReadOnlySpan<byte> xBuffer = ((ReadOnlySpan<byte>)xStringBuffer)[..xStringBuffer.WriteInt32String(rx)];
+                ReadOnlySpan<byte> name0 = T.GetColorName(colors[line[x++]]);
+                ReadOnlySpan<byte> name1 = T.GetColorName(colors[line[x++]]);
+                ReadOnlySpan<byte> name2 = T.GetColorName(colors[line[x++]]);
+                stream.Write("data modify block ^"u8);
+                stream.Write(xBuffer);
+                stream.Write(" ^"u8);
+                stream.Write(yBuffer);
+                stream.Write(" ^ Items set value [{id:\"minecraft:"u8);
+                stream.Write(name0);
+                stream.Write("_banner\"},{Slot:1,id:\"minecraft:"u8);
+                stream.Write(name1);
+                stream.Write("_banner\"},{Slot:2,id:\"minecraft:"u8);
+                stream.Write(name2);
+                stream.Write("_banner\"}]\r\n"u8);
+            }
         }
     }
 }

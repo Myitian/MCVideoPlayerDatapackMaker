@@ -5,7 +5,17 @@ namespace MCVideoPlayerDatapackTemplate;
 [InterpolatedStringHandler]
 public readonly ref struct TextWriterInterpolatedStringHandler
 {
+    private const string spaces128 = ""
+        + "                "
+        + "                "
+        + "                "
+        + "                "
+        + "                "
+        + "                "
+        + "                "
+        + "                ";
     private readonly TextWriter _writer;
+
     public TextWriterInterpolatedStringHandler(int literalLength, int formattedCount, TextWriter writer)
     {
         ArgumentNullException.ThrowIfNull(writer);
@@ -25,7 +35,15 @@ public readonly ref struct TextWriterInterpolatedStringHandler
     }
     public void AppendFormatted<T>(T value, int alignment)
     {
-        if (value?.ToString() is string str)
+        string? str = value?.ToString();
+        if (string.IsNullOrEmpty(str))
+        {
+            for (alignment = Math.Abs(alignment); alignment >= 128; alignment -= 128)
+                _writer.Write(spaces128);
+            if (alignment > 0)
+                _writer.Write(spaces128.AsSpan(0, alignment));
+        }
+        else
         {
             if (alignment > 0)
                 _writer.Write(str.PadLeft(alignment));
@@ -37,7 +55,15 @@ public readonly ref struct TextWriterInterpolatedStringHandler
     }
     public void AppendFormatted<T>(T value, int alignment, string? format) where T : IFormattable
     {
-        if (value?.ToString(format, null) is string str)
+        string? str = value?.ToString(format, null);
+        if (string.IsNullOrEmpty(str))
+        {
+            for (alignment = Math.Abs(alignment); alignment >= 128; alignment -= 128)
+                _writer.Write(spaces128);
+            if (alignment > 0)
+                _writer.Write(spaces128.AsSpan(0, alignment));
+        }
+        else
         {
             if (alignment > 0)
                 _writer.Write(str.PadLeft(alignment));
